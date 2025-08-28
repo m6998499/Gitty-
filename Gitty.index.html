@@ -1,0 +1,124 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Black-Owned Business Directory</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 2em auto; padding: 1em; }
+    h1, h2 { color: #333; }
+    form { margin-bottom: 2em; }
+    label { display: block; margin-top: 1em; }
+    input, textarea { width: 100%; padding: 0.5em; }
+    #map { height: 350px; margin-bottom: 2em; }
+    ul { list-style: none; padding: 0; }
+    li { background: #f5f5f5; margin-bottom: 1em; padding: 1em; border-radius: 8px; }
+    button { margin-top: 1em; padding: 0.5em 2em; }
+  </style>
+</head>
+<body>
+  <h1>Black-Owned Business Directory</h1>
+  <form id="businessForm" autocomplete="off">
+    <h2>Add a Business</h2>
+    <label>Name
+      <input type="text" id="name" required>
+    </label>
+    <label>Category
+      <input type="text" id="category">
+    </label>
+    <label>Address
+      <input type="text" id="address">
+    </label>
+    <label>Latitude (optional for map)
+      <input type="number" id="lat" step="any">
+    </label>
+    <label>Longitude (optional for map)
+      <input type="number" id="lng" step="any">
+    </label>
+    <label>Description
+      <textarea id="description"></textarea>
+    </label>
+    <button type="submit">Add Business</button>
+    <div id="message"></div>
+  </form>
+
+
+  <h2>All Businesses</h2>
+  <ul id="businessList"></ul>
+  <h2>Map</h2>
+  <div id="map"></div>
+
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    const businessForm = document.getElementById('businessForm');
+    const businessList = document.getElementById('businessList');
+    const message = document.getElementById('message');
+    let businesses = [];
+
+
+    // Initialize Leaflet map
+    const map = L.map('map').setView([39.8283, -98.5795], 4); // Centered on USA
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    let markersLayer = L.layerGroup().addTo(map);
+
+
+    function renderBusinesses() {
+      // Render list
+      businessList.innerHTML = '';
+      businesses.forEach((b, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>${b.name}</strong> (${b.category || ''})<br>
+          ${b.description ? b.description + '<br>' : ''}
+          ${b.address ? b.address + '<br>' : ''}
+          ${b.lat && b.lng ? `Lat: ${b.lat}, Lng: ${b.lng}` : ''}`;
+        businessList.appendChild(li);
+      });
+
+
+      // Render map markers
+      markersLayer.clearLayers();
+      businesses.forEach(b => {
+        if (b.lat && b.lng) {
+          const marker = L.marker([b.lat, b.lng]).addTo(markersLayer);
+          marker.bindPopup(`<strong>${b.name}</strong><br>${b.category || ''}<br>${b.address || ''}`);
+        }
+      });
+    }
+
+
+    businessForm.onsubmit = e => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const category = document.getElementById('category').value.trim();
+      const address = document.getElementById('address').value.trim();
+      const lat = parseFloat(document.getElementById('lat').value);
+      const lng = parseFloat(document.getElementById('lng').value);
+      const description = document.getElementById('description').value.trim();
+
+
+      if (!name) {
+        message.textContent = "Name is required.";
+        return;
+      }
+
+
+      businesses.push({
+        name, category, address,
+        lat: !isNaN(lat) ? lat : null,
+        lng: !isNaN(lng) ? lng : null,
+        description
+      });
+      message.textContent = "Business added!";
+      businessForm.reset();
+      renderBusinesses();
+    };
+
+
+    renderBusinesses();
+  </script>
+</body>
+</html>
